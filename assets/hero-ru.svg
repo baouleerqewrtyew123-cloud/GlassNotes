@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" fill="none" role="img" aria-label="Glass Notes">
+<defs>
+<linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#2a1a21"/><stop offset=".55" stop-color="#151013"/><stop offset="1" stop-color="#100c0e"/>
+</linearGradient>
+<linearGradient id="gglass" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/>
+</linearGradient>
+<linearGradient id="gglassStroke" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".32" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/>
+</linearGradient>
+<linearGradient id="htitle" gradientUnits="userSpaceOnUse" x1="60" y1="120" x2="660" y2="220">
+  <stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f3e6e9"/><stop offset="1" stop-color="#ff6b81"/>
+</linearGradient>
+<filter id="hblur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="72"/></filter>
+<filter id="hdrop" x="-25%" y="-25%" width="150%" height="165%">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="8" result="b"/>
+  <feOffset in="b" dx="0" dy="10" result="o"/>
+  <feFlood flood-color="#0a0607" flood-opacity=".55" result="c"/>
+  <feComposite in="c" in2="o" operator="in" result="s"/>
+  <feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<clipPath id="hround"><rect x="0" y="0" width="1280" height="440" rx="26"/></clipPath>
+</defs>
+<rect width="1280" height="440" rx="26" fill="url(#hbg)"/>
+<circle cx="1120" cy="20" r="200" fill="#ff6b81" opacity=".30" filter="url(#hblur)" clip-path="url(#hround)"><animate attributeName="opacity" values=".30;.44;.30" dur="7s" repeatCount="indefinite"/></circle>
+<circle cx="980" cy="430" r="170" fill="#ffb3c1" opacity=".26" filter="url(#hblur)" clip-path="url(#hround)"><animate attributeName="opacity" values=".26;.40;.26" dur="9s" begin="1.2s" repeatCount="indefinite"/></circle>
+<circle cx="70" cy="440" r="150" fill="#ffb3c1" opacity=".10" filter="url(#hblur)" clip-path="url(#hround)"/>
+<rect x="16" y="16" width="1248" height="408" rx="22" fill="url(#gglass)" stroke="url(#gglassStroke)" stroke-width="1.4"/>
+<rect x="56" y="17.5" width="440" height="1.4" rx=".7" fill="#fff" opacity=".32"/>
+<text x="64" y="102" font-family="ui-monospace, 'JetBrains Mono', 'SF Mono', Consolas, monospace" font-size="22" letter-spacing="2.6" fill="#ff6b81">ANDROID · LIQUID GLASS NOTES</text>
+<g filter="url(#hdrop)">
+<text x="60" y="212" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="100" font-weight="800" letter-spacing="-1.5" fill="url(#htitle)">Glass Notes</text>
+</g>
+<circle cx="660" cy="176" r="9" fill="#ff6b81"/>
+<text x="64" y="280" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="40" fill="#bba9ad">Офлайн-заметки в стиле Liquid Glass:</text>
+<text x="64" y="326" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="40" fill="#bba9ad">чек-листы, AES-256, ZIP-бэкап, FTP</text>
+<rect x="64" y="352" width="83.0" height="44" rx="22.0" fill="#ff6b81" fill-opacity=".15" stroke="#ff6b81" stroke-opacity=".55" stroke-width="1.2"/><text x="84" y="382" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="600" fill="#ff6b81">v5.1</text><rect x="159.0" y="352" width="293.0" height="44" rx="22.0" fill="#fff" fill-opacity=".055" stroke="#fff" stroke-opacity=".14" stroke-width="1.2"/><circle cx="179.0" cy="374.0" r="5" fill="#e0233f"/><text x="197.0" y="382" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#f5eef0">Kotlin 2.0.20 · Compose</text><rect x="464.0" y="352" width="184.0" height="44" rx="22.0" fill="#fff" fill-opacity=".055" stroke="#fff" stroke-opacity=".14" stroke-width="1.2"/><circle cx="484.0" cy="374.0" r="5" fill="#ffb3c1"/><text x="502.0" y="382" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#f5eef0">Android 8.0+</text><rect x="660.0" y="352" width="141.0" height="44" rx="22.0" fill="#fff" fill-opacity=".055" stroke="#fff" stroke-opacity=".14" stroke-width="1.2"/><circle cx="680.0" cy="374.0" r="5" fill="#f5c2e7"/><text x="698.0" y="382" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#f5eef0">GPL-3.0</text>
+<g transform="rotate(-6 1066 219)"><g filter="url(#hdrop)" clip-path="url(#hround)"><rect x="958" y="56" width="216" height="326" rx="32" fill="#140c0f" fill-opacity=".62" stroke="url(#gglassStroke)" stroke-width="1.4"/><rect x="958" y="56" width="216" height="326" rx="32" fill="url(#gglass)"/><rect x="986" y="90" width="120" height="18" rx="9" fill="#ff6b81"/><rect x="986" y="148" width="22" height="22" rx="6" fill="#ff6b81" fill-opacity=".18" stroke="#ff6b81" stroke-width="2.2"/><path d="M991 159l4 5 8-9" fill="none" stroke="#ff6b81" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="1022" y="153" width="118" height="12" rx="6" fill="#f5eef0" opacity=".30"/><rect x="986" y="192" width="22" height="22" rx="6" fill="#ff6b81" fill-opacity=".18" stroke="#ff6b81" stroke-width="2.2"/><path d="M991 203l4 5 8-9" fill="none" stroke="#ff6b81" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="1022" y="197" width="96" height="12" rx="6" fill="#f5eef0" opacity=".30"/><rect x="986" y="236" width="22" height="22" rx="6" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/><rect x="1022" y="241" width="132" height="12" rx="6" fill="#f5eef0" opacity=".30"/><rect x="986" y="284" width="162" height="58" rx="18" fill="#ff6b81" opacity=".72"/><path d="M1014 302v22l18-11z" fill="#140c0f"/><rect x="1044" y="310" width="76" height="7" rx="3.5" fill="#140c0f" opacity=".65"/></g></g><g filter="url(#hdrop)"><rect x="1136" y="330" width="108" height="40" rx="20" fill="#140c0f" fill-opacity=".85" stroke="url(#gglassStroke)" stroke-width="1.4"/><text x="1190" y="357" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', 'SF Mono', Consolas, monospace" font-size="19" fill="#ff6b81">AES-256</text></g>
+</svg>
