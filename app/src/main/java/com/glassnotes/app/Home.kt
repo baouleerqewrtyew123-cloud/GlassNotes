@@ -3,6 +3,7 @@ package com.glassnotes.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -14,8 +15,11 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -64,6 +68,7 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.ViewAgenda
@@ -123,9 +128,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -146,6 +154,8 @@ fun HomeScreen(
     val notes by vm.repo.notes.collectAsState()
     val folders by vm.repo.folders.collectAsState()
     val st by vm.settings.state.collectAsState()
+    val newUi = LocalUiStyle.current != UiStyle.OLD
+    val gcs = LocalGlassColors.current
     val visible = remember(notes, folders, vm.query, vm.filter, st.sortManual) {
         filterNotes(notes, folders, vm.query, vm.filter, st.sortManual)
     }
@@ -241,7 +251,12 @@ fun HomeScreen(
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(if (st.grid) 2 else 1),
                 state = gridState,
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPad + 132.dp, bottom = botPad + 120.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = topPad + if (newUi) 182.dp else 132.dp,
+                    bottom = botPad + if (newUi) 200.dp else 120.dp,
+                ),
                 verticalItemSpacing = 10.dp,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize()
@@ -288,16 +303,36 @@ fun HomeScreen(
 
             // мягкий градиент под верхней панелью
             Box(
-                Modifier.fillMaxWidth().height(topPad + 130.dp).align(Alignment.TopCenter)
-                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent)))
+                Modifier.fillMaxWidth().height(topPad + if (newUi) 170.dp else 130.dp).align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                if (newUi) gcs.bgTop.copy(alpha = 0.34f) else Color.Black.copy(alpha = 0.28f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
             )
 
             Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-                SearchPill(
-                    query = vm.query, onQuery = { vm.query = it }, grid = st.grid,
-                    onToggleGrid = { vm.settings.update { s -> s.copy(grid = !s.grid) } },
-                    onMenu = { scope.launch { drawerState.open() } }, onSettings = onSettings
-                )
+                if (newUi) {
+                    NewHomeHeader(
+                        notes = notes,
+                        folders = folders,
+                        query = vm.query,
+                        onQuery = { vm.query = it },
+                        grid = st.grid,
+                        onMenu = { scope.launch { drawerState.open() } },
+                        onToggleGrid = { vm.settings.update { s -> s.copy(grid = !s.grid) } },
+                        onSettings = onSettings,
+                    )
+                } else {
+                    SearchPill(
+                        query = vm.query, onQuery = { vm.query = it }, grid = st.grid,
+                        onToggleGrid = { vm.settings.update { s -> s.copy(grid = !s.grid) } },
+                        onMenu = { scope.launch { drawerState.open() } }, onSettings = onSettings
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 FolderChips(vm.filter, folders) { vm.filter = it }
             }
@@ -316,12 +351,30 @@ fun HomeScreen(
             AnimatedVisibility(fabOpen, enter = fadeIn(tween(250)), exit = fadeOut(tween(200))) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).noRippleClickable { fabOpen = false })
             }
-            if (!inTrash) ExpandableFab(
-                expanded = fabOpen,
-                onToggle = { fabOpen = !fabOpen },
-                onPick = { fabOpen = false; onNew(it) },
-                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp)
-            )
+            if (newUi) {
+                NewBottomDock(
+                    filter = vm.filter,
+                    onSelect = { vm.filter = it },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+            if (!inTrash) {
+                if (newUi) {
+                    ExpandableFabNew(
+                        expanded = fabOpen,
+                        onToggle = { fabOpen = !fabOpen },
+                        onPick = { fabOpen = false; onNew(it) },
+                        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 92.dp),
+                    )
+                } else {
+                    ExpandableFab(
+                        expanded = fabOpen,
+                        onToggle = { fabOpen = !fabOpen },
+                        onPick = { fabOpen = false; onNew(it) },
+                        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp),
+                    )
+                }
+            }
         }
     }
 
@@ -382,25 +435,45 @@ private fun LazyStaggeredGridItemScope.NoteItem(
             .zIndex(if (dragging) 1f else 0f)
             .onGloballyPositioned { c -> reorder.placed(n.id, Rect(c.positionInRoot(), c.size.toSize())) }
     ) {
-        NoteCard(
-            n, folderName, onOpen, onPin, onDelete,
-            onArchive = onArchive, onRestore = onRestore, onDeleteForever = onDeleteForever,
-            modifier = Modifier.graphicsLayer {
-                if (reorder.key == n.id) {
-                    val t = reorder.translation()
-                    translationX = t.x
-                    translationY = t.y
-                    scaleX = 1.05f
-                    scaleY = 1.05f
-                }
-            },
-            menuOpen = menuOpen, onMenuDismiss = onMenuDismiss, onLongClick = onLongClick
-        )
+        val cardModifier = Modifier.graphicsLayer {
+            if (reorder.key == n.id) {
+                val t = reorder.translation()
+                translationX = t.x
+                translationY = t.y
+                scaleX = 1.05f
+                scaleY = 1.05f
+            }
+        }
+        if (LocalUiStyle.current != UiStyle.OLD) {
+            NewNoteCard(
+                n, folderName, onOpen, onPin, onDelete,
+                onArchive = onArchive, onRestore = onRestore, onDeleteForever = onDeleteForever,
+                modifier = cardModifier,
+                menuOpen = menuOpen, onMenuDismiss = onMenuDismiss, onLongClick = onLongClick,
+            )
+        } else {
+            NoteCard(
+                n, folderName, onOpen, onPin, onDelete,
+                onArchive = onArchive, onRestore = onRestore, onDeleteForever = onDeleteForever,
+                modifier = cardModifier,
+                menuOpen = menuOpen, onMenuDismiss = onMenuDismiss, onLongClick = onLongClick,
+            )
+        }
     }
 }
 
 @Composable
 private fun SectionLabel(text: String) {
+    if (LocalUiStyle.current != UiStyle.OLD) {
+        val c = LocalGlassColors.current
+        Text(
+            text.uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.5.sp, fontSize = 11.sp),
+            color = c.textTertiary,
+            modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 2.dp),
+        )
+        return
+    }
     Text(
         text.uppercase(), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
         fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
@@ -410,6 +483,31 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun EmptyState(modifier: Modifier, text: String) {
+    if (LocalUiStyle.current != UiStyle.OLD) {
+        val c = LocalGlassColors.current
+        GlassSurface(modifier.padding(horizontal = 24.dp), RoundedCornerShape(28.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                NewIconBubble(
+                    icon = Icons.Outlined.Lightbulb,
+                    tint = c.accent,
+                    size = 52.dp,
+                    iconSize = 25.dp,
+                    shape = RoundedCornerShape(17.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text,
+                    color = c.textSecondary,
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        return
+    }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     AnimatedVisibility(shown, modifier, enter = fadeIn(tween(500)) + scaleIn(tween(500), initialScale = 0.9f)) {
@@ -489,11 +587,329 @@ private fun FolderChips(selected: String, folders: List<Folder>, onSelect: (Stri
 
 @Composable
 private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    if (LocalUiStyle.current != UiStyle.OLD) {
+        val c = LocalGlassColors.current
+        val bg by animateColorAsState(
+            targetValue = if (selected) c.accent.copy(alpha = 0.20f) else c.surface,
+            animationSpec = tween(220),
+            label = "chipBg",
+        )
+        val borderColor by animateColorAsState(
+            targetValue = if (selected) c.accent.copy(alpha = 0.85f) else c.cardBorder,
+            animationSpec = tween(220),
+            label = "chipBorder",
+        )
+        val fg by animateColorAsState(
+            targetValue = if (selected) (if (c.isLight) c.accent else c.accentSecondary) else c.textSecondary,
+            animationSpec = tween(220),
+            label = "chipFg",
+        )
+        Box(
+            Modifier
+                .pressable(onClick = onClick, scaleTo = 0.93f)
+                .clip(CircleShape)
+                .background(bg)
+                .border(0.8.dp, borderColor, CircleShape)
+                .padding(horizontal = 15.dp, vertical = 9.dp),
+        ) {
+            Text(
+                text,
+                color = fg,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
     val cs = MaterialTheme.colorScheme
     val a by animateFloatAsState(if (selected) 1f else 0f, tween(280), label = "chip")
     GlassSurface(Modifier.pressable(onClick = onClick, scaleTo = 0.92f), CircleShape) {
         Box(Modifier.background(cs.primary.copy(alpha = a * 0.55f)).padding(horizontal = 16.dp, vertical = 9.dp)) {
             Text(text, color = cs.onSurface, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun NewHomeHeader(
+    notes: List<Note>,
+    folders: List<Folder>,
+    query: String,
+    onQuery: (String) -> Unit,
+    grid: Boolean,
+    onMenu: () -> Unit,
+    onToggleGrid: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    val c = LocalGlassColors.current
+    val active = notes.count { it.deletedAt == null && !it.archived }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Заметки", style = MaterialTheme.typography.headlineLarge, color = c.textPrimary)
+                Text(
+                    "$active заметок · ${folders.size} папок",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.textSecondary,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassIconButton(Icons.Outlined.Menu, "Меню", onMenu, size = 40)
+                GlassIconButton(
+                    if (grid) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView,
+                    "Вид", onToggleGrid, size = 40,
+                )
+                GlassIconButton(Icons.Outlined.Settings, "Настройки", onSettings, size = 40)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        NewSearchPill(query, onQuery)
+    }
+}
+
+@Composable
+private fun NewSearchPill(query: String, onQuery: (String) -> Unit) {
+    val c = LocalGlassColors.current
+    GlassSurface(
+        Modifier.fillMaxWidth().height(52.dp),
+        CircleShape,
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.Search, null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text(
+                        "Поиск по заметкам и папкам",
+                        color = c.textSecondary.copy(alpha = 0.75f),
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQuery,
+                    singleLine = true,
+                    textStyle = TextStyle(color = c.textPrimary, fontSize = 15.sp),
+                    cursorBrush = SolidColor(c.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            AnimatedVisibility(query.isNotEmpty(), enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape).pressable(onClick = { onQuery("") }, scaleTo = 0.88f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Close, "Очистить", tint = c.textSecondary, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+}
+
+private data class DockTab(
+    val key: String,
+    val label: String,
+    val icon: ImageVector,
+    val selected: (String) -> Boolean,
+)
+
+@Composable
+private fun NewBottomDock(
+    filter: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = LocalGlassColors.current
+    val haptics = LocalHapticFeedback.current
+    val items = listOf(
+        DockTab("all", "Все", Icons.Outlined.Lightbulb) {
+            it == "all" || it == "none" || (it != "reminders" && it != "archive" && it != "trash")
+        },
+        DockTab("reminders", "Напоминания", Icons.Outlined.Notifications) { it == "reminders" },
+        DockTab("archive", "Архив", Icons.Outlined.Archive) { it == "archive" },
+        DockTab("trash", "Корзина", Icons.Outlined.Delete) { it == "trash" },
+    )
+    val selectedIndex = items.indexOfFirst { it.selected(filter) }.coerceAtLeast(0)
+    val animatedIndex by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 420f),
+        label = "dockIndex",
+    )
+    val indicatorColor by animateColorAsState(
+        targetValue = if (c.isFrosted) c.accent.copy(alpha = 0.13f) else c.accent.copy(alpha = 0.16f),
+        animationSpec = tween(260),
+        label = "dockIndicator",
+    )
+    val dockShape = RoundedCornerShape(30.dp)
+    val indicatorShape = RoundedCornerShape(24.dp)
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, c.bgBottom.copy(alpha = 0.34f)),
+                ),
+            )
+            .navigationBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+    ) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .height(58.dp)
+                .clip(dockShape)
+                .background(c.navBackground)
+                .border(0.8.dp, c.cardBorderStrong, dockShape)
+                .padding(4.dp),
+        ) {
+            val density = LocalDensity.current
+            val itemWidth = maxWidth / items.size
+            val itemWidthPx = with(density) { itemWidth.toPx() }
+
+            Box(
+                Modifier
+                    .offset { IntOffset((animatedIndex * itemWidthPx).roundToInt(), 0) }
+                    .width(itemWidth)
+                    .fillMaxHeight()
+                    .padding(horizontal = 1.5.dp)
+                    .clip(indicatorShape)
+                    .background(indicatorColor)
+                    .border(0.8.dp, c.accent.copy(alpha = 0.35f), indicatorShape),
+            )
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                items.forEachIndexed { index, item ->
+                    val isSelected = item.selected(filter)
+                    val iconColor by animateColorAsState(
+                        targetValue = if (isSelected) (if (c.isLight) c.accent else c.accentSecondary) else c.textTertiary,
+                        animationSpec = tween(220),
+                        label = "dockIcon$index",
+                    )
+                    val textColor by animateColorAsState(
+                        targetValue = if (isSelected) c.textPrimary else c.textTertiary,
+                        animationSpec = tween(220),
+                        label = "dockText$index",
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.14f else 1f,
+                        animationSpec = spring(dampingRatio = 0.45f, stiffness = 480f),
+                        label = "dockIconScale$index",
+                    )
+                    val iconLift by animateFloatAsState(
+                        targetValue = if (isSelected) -1.5f else 0f,
+                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
+                        label = "dockIconLift$index",
+                    )
+                    val interaction = remember { MutableInteractionSource() }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(indicatorShape)
+                            .clickable(interactionSource = interaction, indication = null) {
+                                if (!isSelected) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                    onSelect(item.key)
+                                }
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.label,
+                            tint = iconColor,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                    translationY = iconLift.dp.toPx()
+                                },
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, letterSpacing = 0.1.sp),
+                            color = textColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpandableFabNew(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onPick: (InitialAction) -> Unit,
+    modifier: Modifier,
+) {
+    val c = LocalGlassColors.current
+    val rot by animateFloatAsState(
+        if (expanded) 135f else 0f,
+        spring(dampingRatio = 0.65f, stiffness = 300f),
+        label = "rot",
+    )
+    val items = listOf(
+        Triple(InitialAction.IMAGE, "Изображение", Icons.Outlined.Image),
+        Triple(InitialAction.AUDIO, "Аудио", Icons.Outlined.Mic),
+        Triple(InitialAction.CHECKLIST, "Список", Icons.Outlined.CheckBox),
+        Triple(InitialAction.TEXT, "Текст", Icons.Outlined.TextFields),
+    )
+    Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.forEachIndexed { i, (action, label, icon) ->
+            val delay = (items.size - 1 - i) * 45
+            AnimatedVisibility(
+                expanded,
+                enter = fadeIn(tween(200, delay)) +
+                    scaleIn(tween(300, delay, FastOutSlowInEasing), 0.6f, TransformOrigin(1f, 1f)) +
+                    slideInVertically(tween(300, delay, FastOutSlowInEasing)) { it / 2 },
+                exit = fadeOut(tween(120)) + scaleOut(tween(160), 0.6f, TransformOrigin(1f, 1f)),
+            ) {
+                GlassSurface(
+                    Modifier.pressable(onClick = { onPick(action) }, scaleTo = 0.94f),
+                    CircleShape,
+                    strong = true,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(icon, null, tint = c.textPrimary, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(label, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+        Box(
+            Modifier
+                .size(62.dp)
+                .pressable(onClick = onToggle, scaleTo = 0.9f)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(c.accent, c.accentSecondary)))
+                .border(0.8.dp, c.specular.copy(alpha = 0.4f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Outlined.Add,
+                "Новая заметка",
+                tint = c.onAccent,
+                modifier = Modifier.size(28.dp).rotate(rot),
+            )
         }
     }
 }
@@ -541,6 +957,52 @@ private fun ExpandableFab(expanded: Boolean, onToggle: () -> Unit, onPick: (Init
  */
 @Composable
 fun DrawerBackdrop(st: Settings, modifier: Modifier, shape: Shape, content: @Composable BoxScope.(fg: Color) -> Unit) {
+    if (LocalUiStyle.current != UiStyle.OLD) {
+        val c = LocalGlassColors.current
+        val img = st.drawerImage?.takeIf { File(it).exists() }
+        val fg = if (img != null) Color.White else c.textPrimary
+        Box(modifier.clip(shape)) {
+            if (img != null) {
+                AsyncImage(
+                    model = File(img), contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                        .graphicsLayer { scaleX = 1.1f; scaleY = 1.1f },
+                )
+                Box(Modifier.matchParentSize().background(c.scrim.copy(alpha = st.drawerDim.coerceIn(0f, 0.9f))))
+            } else {
+                Box(
+                    Modifier.matchParentSize().background(
+                        Brush.verticalGradient(
+                            listOf(
+                                if (c.isFrosted) c.sheet.copy(alpha = 0.94f) else c.sheet.copy(alpha = 0.92f),
+                                c.bgBottom,
+                            ),
+                        ),
+                    ),
+                )
+            }
+            // Стеклянный блик и тонкая кромка в духе GlassAlarm.
+            Box(
+                Modifier.matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                c.specular.copy(alpha = if (c.isFrosted) 0.35f else 0.08f),
+                                Color.Transparent,
+                                c.specular.copy(alpha = if (c.isFrosted) 0.10f else 0.03f),
+                            ),
+                        ),
+                    )
+                    .border(
+                        0.8.dp,
+                        Brush.linearGradient(listOf(c.cardBorderStrong, c.cardBorder, c.cardBorderSoft)),
+                        shape,
+                    ),
+            )
+            content(this, fg)
+        }
+        return
+    }
     val cs = M3Theme.colorScheme
     val base = st.drawerColor?.let { Color(it) } ?: cs.surface
     val img = st.drawerImage?.takeIf { File(it).exists() }

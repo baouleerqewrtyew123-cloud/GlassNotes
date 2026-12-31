@@ -12,12 +12,15 @@ import javax.crypto.SecretKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 // ---------------------------------------------------------------- Repo
@@ -26,35 +29,60 @@ class Repo(private val ctx: Context) {
     val notes = MutableStateFlow<List<Note>>(emptyList())
     val folders = MutableStateFlow<List<Folder>>(emptyList())
 
+    /** Индекс id → заметка, чтобы get() не сканировал весь список. */
+    @Volatile private var index: Map<String, Note> = emptyMap()
+
     private val writer = CoroutineScope(SupervisorJob() + Executors.newSingleThreadExecutor().asCoroutineDispatcher())
+    private val writeSignal = Channel<Unit>(Channel.CONFLATED)
+    @Volatile private var version = 0L
+    private var writtenVersion = 0L
 
     init {
         val (n, f) = load(ctx)
-        notes.value = n
+        setNotes(n)
         folders.value = f
+        writer.launch {
+            for (ignored in writeSignal) {
+                // Склеиваем серию быстрых изменений в одну запись на диск.
+                delay(120)
+                val v = version
+                if (v != writtenVersion) {
+                    write(ctx, notes.value, folders.value)
+                    writtenVersion = v
+                }
+            }
+        }
         purgeOldTrash()
     }
 
-    fun get(id: String): Note? = notes.value.firstOrNull { it.id == id }
+    private fun setNotes(list: List<Note>) {
+        notes.value = list
+        index = list.associateBy { it.id }
+    }
+
+    fun get(id: String): Note? = index[id]
 
     /** Новая заметка встаёт в начало списка, существующая сохраняет своё место. */
     fun upsert(n: Note) {
-        notes.update { l ->
-            val old = l.firstOrNull { it.id == n.id }
-            if (old != null) l.map { if (it.id == n.id) n.copy(pos = old.pos) else it }
-            else l + n.copy(pos = (l.minOfOrNull { it.pos } ?: 1L) - 1)
+        val l = notes.value
+        val old = index[n.id]
+        val updated = if (old != null) {
+            l.map { if (it.id == n.id) n.copy(pos = old.pos) else it }
+        } else {
+            l + n.copy(pos = (l.minOfOrNull { it.pos } ?: 1L) - 1)
         }
+        setNotes(updated)
         persist()
     }
 
     /** [ids] — новый порядок видимой группы заметок; занимают те же «слоты», что и раньше. */
     fun applyOrder(ids: List<String>) {
         val cur = notes.value
-        val byId = cur.associateBy { it.id }
+        val byId = index
         val slots = ids.mapNotNull { byId[it]?.pos }.sorted()
         if (slots.size != ids.size) return
         val newPos = ids.zip(slots).toMap()
-        notes.update { l -> l.map { n -> newPos[n.id]?.let { n.copy(pos = it) } ?: n } }
+        setNotes(cur.map { n -> newPos[n.id]?.let { n.copy(pos = it) } ?: n })
         persist()
     }
 
@@ -62,11 +90,10 @@ class Repo(private val ctx: Context) {
     fun trash(id: String) {
         val n = get(id) ?: return
         if (n.deletedAt != null) return
-        notes.update { l ->
-            l.map {
-                if (it.id == id) it.copy(deletedAt = System.currentTimeMillis(), reminderAt = null) else it
-            }
-        }
+        val now = System.currentTimeMillis()
+        setNotes(notes.value.map {
+            if (it.id == id) it.copy(deletedAt = now, reminderAt = null) else it
+        })
         persist()
         Reminders.cancel(ctx, id)
     }
@@ -75,7 +102,7 @@ class Repo(private val ctx: Context) {
     fun restore(id: String) {
         val n = get(id) ?: return
         if (n.deletedAt == null) return
-        notes.update { l -> l.map { if (it.id == id) it.copy(deletedAt = null) else it } }
+        setNotes(notes.value.map { if (it.id == id) it.copy(deletedAt = null) else it })
         persist()
         val r = get(id) ?: n.copy(deletedAt = null)
         if (!r.archived) Reminders.schedule(ctx, r)
@@ -84,7 +111,7 @@ class Repo(private val ctx: Context) {
     /** Удаляет заметку безвозвратно вместе с её вложениями. */
     fun deleteForever(id: String) {
         val n = get(id) ?: return
-        notes.update { l -> l.filter { it.id != id } }
+        setNotes(notes.value.filter { it.id != id })
         persist()
         cleanupMedia(listOf(n))
         Reminders.cancel(ctx, id)
@@ -93,7 +120,7 @@ class Repo(private val ctx: Context) {
     fun emptyTrash() {
         val gone = notes.value.filter { it.deletedAt != null }
         if (gone.isEmpty()) return
-        notes.update { l -> l.filter { it.deletedAt == null } }
+        setNotes(notes.value.filter { it.deletedAt == null })
         persist()
         cleanupMedia(gone)
         gone.forEach { Reminders.cancel(ctx, it.id) }
@@ -105,7 +132,7 @@ class Repo(private val ctx: Context) {
         val gone = notes.value.filter { it.deletedAt?.let { t -> t < cutoff } == true }
         if (gone.isEmpty()) return
         val ids = gone.mapTo(HashSet()) { it.id }
-        notes.update { l -> l.filter { it.id !in ids } }
+        setNotes(notes.value.filter { it.id !in ids })
         persist()
         cleanupMedia(gone)
         gone.forEach { Reminders.cancel(ctx, it.id) }
@@ -115,16 +142,14 @@ class Repo(private val ctx: Context) {
     fun setArchived(id: String, archived: Boolean) {
         val n = get(id) ?: return
         if (n.deletedAt != null) return
-        notes.update { l ->
-            l.map {
-                if (it.id != id) it
-                else it.copy(
-                    archived = archived,
-                    pinned = if (archived) false else it.pinned,
-                    reminderAt = if (archived) null else it.reminderAt,
-                )
-            }
-        }
+        setNotes(notes.value.map {
+            if (it.id != id) it
+            else it.copy(
+                archived = archived,
+                pinned = if (archived) false else it.pinned,
+                reminderAt = if (archived) null else it.reminderAt,
+            )
+        })
         persist()
         if (archived) Reminders.cancel(ctx, id) else Reminders.schedule(ctx, get(id) ?: n)
     }
@@ -149,8 +174,8 @@ class Repo(private val ctx: Context) {
     }
 
     fun deleteFolder(id: String) {
-        folders.update { l -> l.filter { it.id != id } }
-        notes.update { l -> l.map { if (it.folderId == id) it.copy(folderId = null) else it } }
+        folders.value = folders.value.filter { it.id != id }
+        setNotes(notes.value.map { if (it.folderId == id) it.copy(folderId = null) else it })
         persist()
     }
 
@@ -158,7 +183,7 @@ class Repo(private val ctx: Context) {
     fun importData(newNotes: List<Note>, newFolders: List<Folder>, replace: Boolean) {
         if (replace) {
             notes.value.forEach { Reminders.cancel(ctx, it.id) }
-            notes.value = normalizePositions(newNotes)
+            setNotes(normalizePositions(newNotes))
             folders.value = newFolders
         } else {
             val byId = LinkedHashMap<String, Note>()
@@ -167,7 +192,7 @@ class Repo(private val ctx: Context) {
                 val e = byId[x.id]
                 if (e == null || x.updatedAt > e.updatedAt) byId[x.id] = x
             }
-            notes.value = byId.values.toList()
+            setNotes(byId.values.toList())
             val fById = LinkedHashMap<String, Folder>()
             folders.value.forEach { fById[it.id] = it }
             newFolders.forEach { if (it.id !in fById) fById[it.id] = it }
@@ -215,15 +240,16 @@ class Repo(private val ctx: Context) {
     }
 
     private fun persist() {
-        val n = notes.value
-        val f = folders.value
-        writer.launch { write(ctx, n, f) }
+        version++
+        writeSignal.trySend(Unit)
     }
 
     companion object {
         const val KEEP_MS = 7L * 24 * 60 * 60 * 1000 // корзина хранится 7 дней, как в Google Keep
 
         private fun file(ctx: Context) = File(ctx.filesDir, "data.json")
+        private fun backupFile(ctx: Context) = File(ctx.filesDir, "data.json.bak")
+        private fun tmpFile(ctx: Context) = File(ctx.filesDir, "data.json.tmp")
 
         fun toJson(notes: List<Note>, folders: List<Folder>): JSONObject {
             val o = JSONObject()
@@ -238,31 +264,60 @@ class Repo(private val ctx: Context) {
             val o = JSONObject(text)
             val na = o.optJSONArray("notes") ?: JSONArray()
             val fa = o.optJSONArray("folders") ?: JSONArray()
-            val notes = (0 until na.length()).map { noteFromJson(na.getJSONObject(it)) }
-            val folders = (0 until fa.length()).map {
-                val x = fa.getJSONObject(it)
-                Folder(x.getString("id"), x.optString("name"))
+            val notes = ArrayList<Note>(na.length())
+            for (i in 0 until na.length()) notes.add(noteFromJson(na.getJSONObject(i)))
+            val folders = ArrayList<Folder>(fa.length())
+            for (i in 0 until fa.length()) {
+                val x = fa.getJSONObject(i)
+                folders.add(Folder(x.getString("id"), x.optString("name")))
             }
             return normalizePositions(notes) to folders
         }
 
-        fun load(ctx: Context): Pair<List<Note>, List<Folder>> = try {
+        private fun parseFile(f: File): Pair<List<Note>, List<Folder>>? {
+            if (!f.exists() || f.length() == 0L) return null
+            return runCatching { parse(f.readText()) }.getOrNull()
+        }
+
+        /**
+         * Чтение с защитой от повреждения: сначала data.json, затем страховочная копия
+         * data.json.bak и недописанный data.json.tmp. Повреждённый файл сохраняется рядом
+         * (data.json.corrupt-…), чтобы данные не пропали молча.
+         */
+        fun load(ctx: Context): Pair<List<Note>, List<Folder>> {
             Media.init(ctx)
-            val f = file(ctx)
-            if (!f.exists()) emptyList<Note>() to emptyList()
-            else parse(f.readText())
-        } catch (e: Exception) {
-            emptyList<Note>() to emptyList()
+            val main = file(ctx)
+            parseFile(main)?.let { return it }
+            if (main.exists() && main.length() > 0L) {
+                runCatching {
+                    val keep = File(ctx.filesDir, "data.json.corrupt-${System.currentTimeMillis()}")
+                    main.copyTo(keep, overwrite = true)
+                }
+            }
+            parseFile(backupFile(ctx))?.let { return it }
+            parseFile(tmpFile(ctx))?.let { return it }
+            return emptyList<Note>() to emptyList()
         }
 
         fun write(ctx: Context, notes: List<Note>, folders: List<Folder>) {
             try {
-                val tmp = File(ctx.filesDir, "data.json.tmp")
-                tmp.writeText(toJson(notes, folders).toString())
+                val text = toJson(notes, folders).toString()
+                val tmp = tmpFile(ctx)
+                FileOutputStream(tmp).use { out ->
+                    val w = out.bufferedWriter(Charsets.UTF_8)
+                    w.write(text)
+                    w.flush()
+                    runCatching { out.fd.sync() }
+                }
                 val dst = file(ctx)
+                val bak = backupFile(ctx)
+                if (dst.exists()) {
+                    if (bak.exists()) bak.delete()
+                    dst.renameTo(bak)
+                }
                 if (!tmp.renameTo(dst)) {
-                    dst.delete()
-                    tmp.renameTo(dst)
+                    tmp.copyTo(dst, overwrite = true)
+                    tmp.delete()
                 }
             } catch (_: Exception) {
             }
@@ -276,6 +331,9 @@ data class FontEntry(val name: String, val path: String)
 
 data class Settings(
     // оформление
+    val uiStyle: String = UiStyle.OLD.key,          // old | liquid | frosted
+    val glassPalette: String = GlassPalette.CRIMSON.key,
+    val onboarded: Boolean = false,                 // пройден ли экран знакомства
     val themeId: String = "glass",
     val themes: List<ThemeSpec> = emptyList(),   // пользовательские темы
     val theme: Int = 0,            // 0 — системная, 1 — светлая, 2 — тёмная (для встроенных адаптивных тем)
@@ -322,6 +380,7 @@ private fun mapPath(p: String?, export: Boolean): String? = if (export && p != n
 
 fun Settings.toJson(export: Boolean = false): JSONObject {
     val o = JSONObject()
+    o.put("uiStyle", uiStyle).put("glassPalette", glassPalette).put("onboarded", onboarded)
     o.put("themeId", themeId)
     o.put("themes", JSONArray().also { a -> themes.forEach { a.put(it.toJson()) } })
     o.put("theme", theme).put("grid", grid).put("sortManual", sortManual).put("showLockedTitles", showLockedTitles)
@@ -358,7 +417,11 @@ fun settingsFromJson(o: JSONObject, d: Settings = Settings()): Settings {
             FontEntry(x.optString("name", "Шрифт"), p)
         }
     } ?: emptyList()
+    val onboarded = if (o.has("onboarded")) o.optBoolean("onboarded", true) else true
     return d.copy(
+        uiStyle = o.optString("uiStyle", d.uiStyle),
+        glassPalette = o.optString("glassPalette", d.glassPalette),
+        onboarded = onboarded,
         themeId = o.optString("themeId", d.themeId),
         themes = themes,
         theme = o.optInt("theme", d.theme),
@@ -405,7 +468,9 @@ class SettingsStore(ctx: Context) {
             runCatching { settingsFromJson(JSONObject(json)) }.getOrDefault(Settings())
         } else {
             // миграция со старой версии (отдельные ключи)
+            val hasExisting = prefs.all.isNotEmpty() || File(ctx.filesDir, "data.json").exists()
             Settings(
+                onboarded = hasExisting,
                 themeId = if (prefs.getBoolean("glass", true)) "glass" else "classic",
                 theme = prefs.getInt("theme", 0),
                 grid = prefs.getBoolean("grid", true),
@@ -425,10 +490,12 @@ class SettingsStore(ctx: Context) {
     }
 
     fun update(f: (Settings) -> Settings) {
-        val s = f(state.value)
+        val cur = state.value
+        val s = f(cur)
+        if (s == cur) return
         state.value = s
         prefs.edit().putString("json", s.toJson().toString()).apply()
-        secret.edit().putString("ftpPass", s.ftpPass).apply()
+        if (s.ftpPass != cur.ftpPass) secret.edit().putString("ftpPass", s.ftpPass).apply()
     }
 
     // --- темы
@@ -444,21 +511,43 @@ class SettingsStore(ctx: Context) {
 
 // ---------------------------------------------------------------- ViewModel
 
+/**
+ * Кэш поискового текста заметок: нижний регистр и склейка блоков не пересчитываются
+ * на каждое нажатие клавиши, пока заметка не изменилась (updatedAt служит версией).
+ */
+private object SearchIndex {
+    private val cache = object : LinkedHashMap<String, Pair<Long, String>>(256, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, String>>?): Boolean = size > 512
+    }
+
+    @Synchronized
+    fun text(n: Note): String {
+        val hit = cache[n.id]
+        if (hit != null && hit.first == n.updatedAt) return hit.second
+        val t = n.searchableText().lowercase()
+        cache[n.id] = n.updatedAt to t
+        return t
+    }
+}
+
 fun filterNotes(notes: List<Note>, folders: List<Folder>, q: String, filter: String, manual: Boolean = true): List<Note> {
-    val fm = folders.associate { it.id to it.name }
     val query = q.trim().lowercase()
     val trash = filter == "trash"
     val archive = filter == "archive"
-    // корзина показывает только удалённые, остальные разделы — только неудалённые
-    val scoped = notes.filter { if (trash) it.deletedAt != null else it.deletedAt == null }
-    val cmp: Comparator<Note> = when {
-        trash -> compareByDescending { it.deletedAt ?: 0L }
-        archive && manual -> compareBy<Note> { it.pos }.thenByDescending { it.updatedAt }
-        else -> compareByDescending { it.updatedAt }
+    val fm = if (query.isNotEmpty()) {
+        val m = HashMap<String, String>(folders.size)
+        for (f in folders) m[f.id] = f.name.lowercase()
+        m
+    } else {
+        emptyMap()
     }
-    val normalCmp = if (manual) compareByDescending<Note> { it.pinned }.thenBy { it.pos }.thenByDescending { it.updatedAt }
-    else compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt }
-    return scoped.filter { n ->
+    // корзина показывает только удалённые, остальные разделы — только неудалённые
+    val matched = ArrayList<Note>(notes.size)
+    for (n in notes) {
+        if (if (trash) n.deletedAt != null else n.deletedAt == null) matched.add(n)
+    }
+    val out = ArrayList<Note>(matched.size)
+    for (n in matched) {
         val okFilter = when (filter) {
             "all" -> !n.archived
             "archive" -> n.archived
@@ -467,14 +556,22 @@ fun filterNotes(notes: List<Note>, folders: List<Folder>, q: String, filter: Str
             "none" -> !n.archived && n.folderId == null
             else -> !n.archived && n.folderId == filter
         }
-        okFilter && (query.isEmpty() || run {
-            val folderMatch = fm[n.folderId]?.lowercase()?.contains(query) == true
+        if (!okFilter) continue
+        if (query.isNotEmpty()) {
+            val folderMatch = fm[n.folderId]?.contains(query) == true
             // содержимое защищённых заметок в поиске не участвует (только открытый заголовок)
-            val textMatch = if (n.locked) n.title.lowercase().contains(query)
-            else n.searchableText().lowercase().contains(query)
-            folderMatch || textMatch
-        })
-    }.sortedWith(if (trash || archive) cmp else normalCmp)
+            if (!folderMatch && !SearchIndex.text(n).contains(query)) continue
+        }
+        out.add(n)
+    }
+    val cmp: Comparator<Note> = when {
+        trash -> compareByDescending { it.deletedAt ?: 0L }
+        archive && manual -> compareBy<Note> { it.pos }.thenByDescending { it.updatedAt }
+        else -> compareByDescending { it.updatedAt }
+    }
+    val normalCmp = if (manual) compareByDescending<Note> { it.pinned }.thenBy { it.pos }.thenByDescending { it.updatedAt }
+    else compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAt }
+    return out.sortedWith(if (trash || archive) cmp else normalCmp)
 }
 
 class MainVm(app: Application) : AndroidViewModel(app) {

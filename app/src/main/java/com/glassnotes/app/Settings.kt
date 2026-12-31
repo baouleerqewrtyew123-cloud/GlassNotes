@@ -118,6 +118,7 @@ fun SettingsScreen(vm: MainVm, onEditTheme: (String) -> Unit, onBack: () -> Unit
                     .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                UiStyleSection(vm, st)
                 ThemeSection(vm, st, onEditTheme)
                 NotesSection(vm, st)
 
@@ -252,7 +253,7 @@ fun SettingsScreen(vm: MainVm, onEditTheme: (String) -> Unit, onBack: () -> Unit
 
                 SettingsCard("О приложении") {
                     Text(
-                        "Содержимое защищённой заметки шифруется (AES-256-GCM). Фоны отдельных заметок меняются в самой заметке (кнопка с палитрой). Glass Notes 5.2",
+                        "Содержимое защищённой заметки шифруется (AES-256-GCM). Фоны отдельных заметок меняются в самой заметке (кнопка с палитрой). Glass Notes 6.0",
                         fontSize = 13.sp, color = cs.onSurfaceVariant
                     )
                 }

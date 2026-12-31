@@ -208,7 +208,7 @@ private fun CardAction(icon: ImageVector, desc: String, fg: Color, onClick: () -
 }
 
 @Composable
-private fun Preview(note: Note, fg: Color) {
+internal fun Preview(note: Note, fg: Color) {
     val shown = note.blocks.filter {
         when (it) {
             is TextBlock -> it.text.isNotBlank()

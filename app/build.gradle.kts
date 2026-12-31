@@ -12,8 +12,8 @@ android {
         applicationId = "com.glassnotes.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "5.2"
+        versionCode = 5
+        versionName = "6.0"
     }
 
     buildTypes {

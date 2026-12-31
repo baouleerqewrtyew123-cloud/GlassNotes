@@ -96,6 +96,13 @@ fun ThemeSection(vm: MainVm, st: Settings, onEditTheme: (String) -> Unit) {
     }
 
     SettingsCard("Оформление") {
+        if (UiStyle.fromKey(st.uiStyle) != UiStyle.OLD) {
+            Text(
+                "Темы и режим ниже применяются к старому интерфейсу. Для Frosted Glass и Liquid Glass палитра выбирается в разделе «Интерфейс».",
+                fontSize = 12.sp, color = cs.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+        }
         Text("Тема", fontSize = 14.sp, color = cs.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

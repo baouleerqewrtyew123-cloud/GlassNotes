@@ -50,11 +50,13 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -107,6 +109,10 @@ fun GlassSurface(
     strong: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (LocalUiStyle.current != UiStyle.OLD) {
+        NewGlassSurface(modifier, shape, tint, strong, content)
+        return
+    }
     val glass = LocalGlass.current
     val dark = LocalDark.current
     val cs = MaterialTheme.colorScheme
@@ -147,6 +153,60 @@ fun GlassSurface(
     Box(m, content = content)
 }
 
+/** Тонкая стеклянная карточка GlassAlarm для новых стилей (Liquid / Frosted). */
+@Composable
+private fun NewGlassSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape,
+    tint: Color,
+    strong: Boolean,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val c = LocalGlassColors.current
+    val boost = if (strong) 0.06f else 0f
+    val m = modifier
+        .clip(shape)
+        .drawWithCache {
+            val fill = Brush.verticalGradient(listOf(c.cardTop, c.cardBottom))
+            val tintAlpha = if (c.isFrosted) 0.42f else 0.34f
+            val gloss = Brush.verticalGradient(
+                colors = listOf(
+                    c.specular.copy(alpha = (if (c.isFrosted) 0.55f else 0.16f) + boost),
+                    Color.Transparent,
+                ),
+                startY = 0f,
+                endY = size.height * 0.46f,
+            )
+            val specularLine = Brush.horizontalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    c.specular.copy(alpha = if (c.isFrosted) 0.95f else 0.62f),
+                    Color.Transparent,
+                ),
+            )
+            val lineY = 0.7.dp.toPx()
+            val lineStroke = 0.9.dp.toPx()
+            onDrawBehind {
+                drawRect(fill)
+                if (tint.isSpecified) drawRect(tint.copy(alpha = tintAlpha))
+                drawRect(gloss)
+                drawLine(
+                    brush = specularLine,
+                    start = Offset(size.width * 0.07f, lineY),
+                    end = Offset(size.width * 0.93f, lineY),
+                    strokeWidth = lineStroke,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        .border(
+            width = 0.8.dp,
+            brush = Brush.linearGradient(listOf(c.cardBorderStrong, c.cardBorder, c.cardBorderSoft)),
+            shape = shape,
+        )
+    Box(m, content = content)
+}
+
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
@@ -178,6 +238,8 @@ private fun animateColorAsStateCompat(target: Color) =
 fun GlassDialog(onDismiss: () -> Unit, cancelable: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     val glass = LocalGlass.current
+    val style = LocalUiStyle.current
+    val gc = LocalGlassColors.current
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     Dialog(
@@ -191,9 +253,13 @@ fun GlassDialog(onDismiss: () -> Unit, cancelable: Boolean = true, content: @Com
             Box(
                 Modifier.padding(horizontal = 24.dp).fillMaxWidth()
                     .clip(shape)
-                    .background(cs.surface.copy(alpha = if (glass) 0.90f else 1f))
-                    .background(Brush.verticalGradient(listOf(Color.White.copy(0.10f), Color.Transparent)))
-                    .border(1.dp, Color.White.copy(alpha = 0.25f), shape)
+                    .background(if (style == UiStyle.OLD) cs.surface.copy(alpha = if (glass) 0.90f else 1f) else gc.dialog)
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(if (style == UiStyle.OLD) 0.10f else 0.06f), Color.Transparent)))
+                    .border(
+                        width = if (style == UiStyle.OLD) 1.dp else 0.8.dp,
+                        color = if (style == UiStyle.OLD) Color.White.copy(alpha = 0.25f) else gc.cardBorder,
+                        shape = shape,
+                    )
             ) {
                 Column(Modifier.padding(24.dp), content = content)
             }
@@ -204,6 +270,16 @@ fun GlassDialog(onDismiss: () -> Unit, cancelable: Boolean = true, content: @Com
 /** Фон приложения: своя картинка (с размытием/затемнением), градиент темы или живые цветные «капли». */
 @Composable
 fun AppBackground(path: String?, blur: Float, dim: Float, dark: Boolean, glass: Boolean) {
+    if (LocalUiStyle.current != UiStyle.OLD) {
+        StyleBackdrop(
+            colors = LocalGlassColors.current,
+            modifier = Modifier.fillMaxSize(),
+            animated = true,
+            imagePath = path,
+            dim = if (path != null) dim.coerceAtLeast(0.35f) else 0.52f,
+        )
+        return
+    }
     val cs = MaterialTheme.colorScheme
     val t = LocalThemeSpec.current
     Box(Modifier.fillMaxSize().background(cs.background)) {

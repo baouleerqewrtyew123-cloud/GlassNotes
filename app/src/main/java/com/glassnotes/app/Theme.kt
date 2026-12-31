@@ -188,14 +188,25 @@ private fun Typography.withFont(f: FontFamily?): Typography {
 }
 
 @Composable
-fun GlassNotesTheme(spec: ThemeSpec, font: FontFamily? = null, content: @Composable () -> Unit) {
+fun GlassNotesTheme(
+    spec: ThemeSpec,
+    font: FontFamily? = null,
+    uiStyle: UiStyle = UiStyle.OLD,
+    glassPalette: GlassPalette = GlassPalette.CRIMSON,
+    glassColors: GlassColors = buildGlassColors(uiStyle, glassPalette),
+    content: @Composable () -> Unit,
+) {
+    val scheme = if (uiStyle == UiStyle.OLD) spec.toScheme() else glassColors.toScheme()
     CompositionLocalProvider(
-        LocalGlass provides spec.glass,
+        LocalGlass provides if (uiStyle == UiStyle.OLD) spec.glass else true,
         LocalDark provides spec.dark,
         LocalThemeSpec provides spec,
         LocalAppFont provides font,
+        LocalUiStyle provides uiStyle,
+        LocalGlassPalette provides glassPalette,
+        LocalGlassColors provides glassColors,
     ) {
-        MaterialTheme(colorScheme = spec.toScheme(), typography = Typography().withFont(font), content = content)
+        MaterialTheme(colorScheme = scheme, typography = Typography().withFont(font), content = content)
     }
 }
 
