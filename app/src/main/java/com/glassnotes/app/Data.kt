@@ -456,7 +456,7 @@ fun settingsFromJson(o: JSONObject, d: Settings = Settings()): Settings {
     )
 }
 
-class SettingsStore(ctx: Context) {
+class SettingsStore(private val ctx: Context) {
     private val prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val secret = ctx.getSharedPreferences("secret", Context.MODE_PRIVATE) // исключён из бэкапа
 
