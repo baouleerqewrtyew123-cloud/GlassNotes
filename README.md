@@ -9,13 +9,13 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/baouleerqewrtyew123-cloud/GlassNotes/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%205.2-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Download APK 5.2"></a>
+  <a href="https://github.com/baouleerqewrtyew123-cloud/GlassNotes/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%206.0-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Download APK 6.0"></a>
   <a href="https://github.com/baouleerqewrtyew123-cloud/GlassNotes/actions/workflows/build.yml"><img src="https://github.com/baouleerqewrtyew123-cloud/GlassNotes/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
   <br>
   <img src="https://img.shields.io/badge/KOTLIN-2.0.20-171013?style=for-the-badge&logo=kotlin&logoColor=f5e6e9" alt="Kotlin 2.0.20">
   <img src="https://img.shields.io/badge/COMPOSE-171013?style=for-the-badge&logo=jetpackcompose&logoColor=f5e6e9" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/ANDROID-8.0%2B-171013?style=for-the-badge&logo=android&logoColor=f5e6e9" alt="Android 8.0+">
-  <img src="https://img.shields.io/badge/VERSION-5.2-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Version 5.2">
+  <img src="https://img.shields.io/badge/VERSION-6.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Version 6.0">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="License GPL-3.0-or-later">
 </p>
 
@@ -25,6 +25,8 @@
 
 **Glass Notes** is an offline notes app for Android in Liquid Glass style. Kotlin + Jetpack Compose (Material 3), one module `:app`, one Activity, **no backend, no database, no DI, no navigation library and no tests**. The whole UI is in Russian.
 
+Version 6.0 adds a **GlassAlarm-inspired interface** with three selectable looks — the original **Old UI**, **Frosted Glass** and **Liquid Glass** — plus welcome/onboarding screens, 10 accent palettes and optimized note storage.
+
 What it does: formatted text blocks, checklists, images (gallery/camera), audio recordings, **attachments of any type (encrypted with AES-256-GCM)**, per-note colour and background image, pinning, folders, reminders, search, 1/2 column grid, manual drag-and-drop sorting, password-protected notes, themes (built-in, presets, custom), a configurable drawer, custom fonts, a profile with an avatar, ZIP backups and FTP/FTPS sync.
 
 <div align="center">
@@ -33,7 +35,7 @@ What it does: formatted text blocks, checklists, images (gallery/camera), audio 
 
 ## 📥 Download
 
-Ready APK: [**Releases → `GlassNotes-5.2.apk`**](https://github.com/baouleerqewrtyew123-cloud/GlassNotes/releases/latest) (version 5.2, versionCode 4, ~17 MB, Android 8.0+). Allow installation from unknown sources and install.
+Ready APK: [**Releases → `GlassNotes-6.0.apk`**](https://github.com/baouleerqewrtyew123-cloud/GlassNotes/releases/latest) (version 6.0, versionCode 5, ~17 MB, Android 8.0+). Allow installation from unknown sources and install.
 
 > This is a regular user build. Gradle traditionally calls it `debug` (original name `app-debug.apk`) and signs it with the debug key — intentional in this project for **both** builds (debug and release), so any APK installs on a phone right away.
 
@@ -44,6 +46,17 @@ The APK contains none of your notes or attachments: notes are created on the dev
 </div>
 
 ## ✨ Features
+
+### Interfaces and onboarding (new in 6.0)
+- **Three interfaces**, switchable at any time in **Settings → Interface**:
+  - **Old UI** — the previous Glass Notes look with all existing themes (Liquid Glass/Classic, presets, custom theme editor);
+  - **Liquid Glass** — dark translucent glass panels, drifting luminous colour orbs, hairline specular rims and glossy buttons (borrowed from GlassAlarm);
+  - **Frosted Glass** — light milky panels over a soft pastel backdrop.
+- **Welcome screens** on first launch: what the app can do, a live theme picker (**Old / Frosted Glass / Liquid Glass**) with mini previews, and a short “how it works” guide. The tour can be replayed from settings; existing data upgrades keep the Old UI without interruption.
+- **10 accent palettes** for the new interfaces: Glass Dark, Crimson, Blue, Violet, Emerald, Orange, Solar, Teal, Rose, Minimal.
+- **New home screen** for Frosted/Liquid: GlassAlarm-style header with note/folder counters, glass search pill, glass note cards, sliding bottom dock (All / Reminders / Archive / Trash), animated speed-dial FAB and animated background with drifting orbs.
+- **Old UI is preserved** as a full code path: themes, drawer, cards and animations behave exactly as before.
+- **Optimized note data**: in-memory id index for O(1) lookups, cached search text (no repeated lowercase/concatenation on each keystroke), coalesced debounced atomic writes (`data.json.tmp` → rename), automatic `data.json.bak` fallback and preservation of corrupt files (`data.json.corrupt-*`), plus a guard that skips no-op settings writes.
 
 ### Notes
 - **Blocks**: text, checklist, image (gallery or camera), audio recording (seek, pauses on minimise), **an attachment of any type** (PDF, document, archive — stored encrypted right away).
@@ -161,7 +174,7 @@ Everything lives in the app's private folder; **`media/` is the only place for a
 | Compose BOM | 2024.09.03 (ui, foundation, animation, material3, material-icons-extended) |
 | Other | core-ktx 1.13.1, lifecycle 2.8.6, activity-compose 1.9.2, Coil 2.7.0, commons-net 3.11.1 (FTP/FTPS) |
 | `applicationId` / `namespace` | `com.glassnotes.app` |
-| `versionCode` / `versionName` | 4 / `5.2` |
+| `versionCode` / `versionName` | 5 / `6.0` |
 
 <div align="center">
   <img src="assets/divider.svg" width="100%" alt="">
@@ -190,7 +203,11 @@ GlassNotes/
 
 | File | What's inside |
 |---|---|
-| `MainActivity.kt` | `MainActivity` (edge-to-edge, intent from a notification) and the root `App()`: theme, **hand-rolled navigation** on `AnimatedContent` |
+| `MainActivity.kt` | `MainActivity` (edge-to-edge, intent from a notification) and the root `App()`: theme, onboarding gate, **hand-rolled navigation** on `AnimatedContent` |
+| `Design.kt` | New UI design tokens from GlassAlarm: `UiStyle` (Old / Liquid / Frosted), `GlassPalette` (10 palettes), `GlassColors`, `buildGlassColors`, `glassThemeSpec` |
+| `Welcome.kt` | Welcome/onboarding flow: intro, live theme picker with previews, how-to page |
+| `NewUi.kt` | New-UI components: animated `StyleBackdrop`, `StylePreview`, `NewStyleTile`, buttons, badges, palette pills, `UiStyleSection` settings card |
+| `CardsNew.kt` | `NewNoteCard` — GlassAlarm-style glass card for Frosted/Liquid interfaces |
 | `Model.kt` | Model: `Note`, `Block` (`TextBlock`/`CheckBlock`/`ImageBlock`/`AudioBlock`/`FileBlock`), `Folder`, style flags `St`; JSON; `Media` (path repair); `normalizePositions`; `Note.payload()/withPayload()` for encryption |
 | `Data.kt` | `Repo` (notes/folders storage, writing `data.json`, `importFile`), `Settings` + JSON, `SettingsStore` (SharedPreferences), `filterNotes()`, **`MainVm`** (the only ViewModel) |
 | `Crypto.kt` | `Crypto`: PBKDF2-HMAC-SHA256 → AES-256-GCM (note encryption) |
@@ -303,7 +320,7 @@ Blocks (`t` is the discriminator): `text` (styles in RLE `"<char count>:<style c
 
 ## 🌑 Known limitations and risks
 
-- **Data loss on a corrupt `data.json`**: `Repo.load` swallows any error and returns empty lists, and the first change overwrites the file with empty data; write errors (`Repo.write`) are swallowed too.
+- **Corrupt `data.json`**: 6.0 keeps `data.json.bak` of the previous good snapshot, preserves a broken file as `data.json.corrupt-<time>` and falls back to `.bak` / `.tmp` on load; write errors are still swallowed after the atomic tmp→rename attempt.
 - **Images and audio of protected notes are not encrypted** — only the JSON description is; on disk and in backups they lie as is. (Attached **files** are always encrypted.)
 - **An attachment key of a regular (unprotected) note** sits next to the file in `data.json` — protection against casual peeking, not against someone reading `data.json`.
 - **A decrypted attachment copy** lives in `cacheDir/open/` while the editor is open / until the app restarts; an external app may keep it.
@@ -311,7 +328,7 @@ Blocks (`t` is the discriminator): `text` (styles in RLE `"<char count>:<style c
 - **FTP**: deletions are not synced (no tombstones) — a note deleted on one device comes back on merge (the UI warns about this); pinning and reordering don't change `updatedAt` and are not synced; `pos` from different devices is not comparable. The FTP password is stored in SharedPreferences in plain text; without FTPS everything is transferred in the clear.
 - **Reminders are imprecise** (`setAndAllowWhileIdle`, no `SCHEDULE_EXACT_ALARM`) — they may be delayed in Doze.
 - **Blur only works on Android 12+** (API 31); without an image the background is brought to life by "drops".
-- **The version is duplicated** in three places: `app/build.gradle.kts` (`versionCode/versionName`), the `README.md` heading and the "Glass Notes 5.2" text in `Settings.kt` — update all three when bumping.
+- **The version is duplicated** in three places: `app/build.gradle.kts` (`versionCode/versionName`), the `README.md` heading and the "Glass Notes 6.0" text in `Settings.kt` — update all three when bumping.
 - **`manifest.format` is not checked on import**; `PasswordDialog` and `sha256` are dead code; the APK is a bit heavy (`material-icons-extended` without R8); CI didn't exist before; there are no tests.
 - **Other quirks**: `GlassSurface` imitates glass (no real backdrop-blur), `Repo.load` can lose data on a read failure, `MainVm.keys` is a plain `HashMap` (a theoretical race), the notification uses the system icon `android.R.drawable.ic_popup_reminder`.
 

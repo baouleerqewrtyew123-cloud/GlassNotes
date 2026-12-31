@@ -9,13 +9,13 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/baouleerqewrtyew123-cloud/GlassNotes/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%205.2-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 5.2"></a>
+  <a href="https://github.com/baouleerqewrtyew123-cloud/GlassNotes/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD-APK%206.0-171013?style=for-the-badge&logo=android&logoColor=ff4d6d" alt="Скачать APK 6.0"></a>
   <a href="https://github.com/baouleerqewrtyew123-cloud/GlassNotes/actions/workflows/build.yml"><img src="https://github.com/baouleerqewrtyew123-cloud/GlassNotes/actions/workflows/build.yml/badge.svg" alt="Build APK"></a>
   <br>
   <img src="https://img.shields.io/badge/KOTLIN-2.0.20-171013?style=for-the-badge&logo=kotlin&logoColor=f5e6e9" alt="Kotlin 2.0.20">
   <img src="https://img.shields.io/badge/COMPOSE-171013?style=for-the-badge&logo=jetpackcompose&logoColor=f5e6e9" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/ANDROID-8.0%2B-171013?style=for-the-badge&logo=android&logoColor=f5e6e9" alt="Android 8.0+">
-  <img src="https://img.shields.io/badge/VERSION-5.2-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 5.2">
+  <img src="https://img.shields.io/badge/VERSION-6.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 6.0">
   <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="Лицензия GPL-3.0-or-later">
 </p>
 
@@ -25,6 +25,8 @@
 
 **Glass Notes** — офлайн-приложение для заметок под Android в стиле «Liquid Glass». Kotlin + Jetpack Compose (Material 3), один модуль `:app`, одна Activity, **без бэкенда, без базы данных, без DI, без Navigation-библиотеки и без тестов**. Весь интерфейс — на русском.
 
+В версии 6.0 появился **интерфейс в духе GlassAlarm** с тремя переключаемыми оформлениями — прежний **старый UI**, **Frosted Glass** и **Liquid Glass**, — а также стартовые экраны знакомства, 10 палитр акцента и оптимизированное хранение заметок.
+
 Умеет: текстовые блоки с форматированием, чек-листы, картинки (галерея/камера), аудиозаписи, **вложенные файлы любого типа (шифруются AES-256-GCM)**, цвет и картинка фона заметки, закрепление, папки, напоминания, поиск, сетка 1/2 колонки, ручная сортировка перетаскиванием, шифрование заметок паролем, темы (встроенные, готовые, свои), настраиваемая шторка, свои шрифты, профиль с аватаркой, резервная копия в ZIP и синхронизация по FTP/FTPS.
 
 <div align="center">
@@ -33,7 +35,7 @@
 
 ## 📥 Скачать
 
-Готовый APK: [**Releases → `GlassNotes-5.2.apk`**](https://github.com/baouleerqewrtyew123-cloud/GlassNotes/releases/latest) (версия 5.2, versionCode 4, ~17 МБ, Android 8.0+). Разрешите установку из неизвестных источников и установите.
+Готовый APK: [**Releases → `GlassNotes-6.0.apk`**](https://github.com/baouleerqewrtyew123-cloud/GlassNotes/releases/latest) (версия 6.0, versionCode 5, ~17 МБ, Android 8.0+). Разрешите установку из неизвестных источников и установите.
 
 > Это обычная пользовательская сборка. Gradle по традиции называет её `debug` (исходное имя `app-debug.apk`) и подписывает debug-ключом — в проекте так задумано для **обеих** сборок (debug и release), чтобы любой APK сразу ставился на телефон.
 
@@ -44,6 +46,17 @@ APK не содержит ваших заметок и вложений: зам�
 </div>
 
 ## ✨ Возможности
+
+### Интерфейс и знакомство (новое в 6.0)
+- **Три интерфейса**, переключаются в любой момент в **Настройки → Интерфейс**:
+  - **Старый интерфейс** — прежний вид Glass Notes со всеми старыми темами (Liquid Glass/Классика, готовые и свои темы);
+  - **Liquid Glass** — тёмные полупрозрачные панели, живые цветные сферы, тонкие блики по кромке и глянцевые кнопки (вдохновлено GlassAlarm);
+  - **Frosted Glass** — светлые молочные панели над мягким пастельным фоном.
+- **Стартовые экраны знакомства** при первом запуске: что умеет приложение, выбор темы вживую (**Старый / Frosted Glass / Liquid Glass**) с мини-превью и короткая инструкция «как всё устроено». Знакомство можно пройти заново из настроек; у существующих пользователей старый UI сохраняется без изменений.
+- **10 палитр акцента** для новых интерфейсов: Glass Dark, Crimson, Blue, Violet, Emerald, Orange, Solar, Teal, Rose, Minimal.
+- **Новый главный экран** для Frosted/Liquid: заголовок со счётчиками заметок и папок, стеклянная строка поиска, стеклянные карточки, нижняя док-панель (Все / Напоминания / Архив / Корзина), анимированная кнопка «+» и живой фон с цветными сферами.
+- **Старый интерфейс сохранён** отдельным путём: темы, шторка, карточки и анимации работают как раньше.
+- **Оптимизация данных заметок**: индекс id в памяти для быстрого поиска заметки, кэш поискового текста (не пересчитывается на каждое нажатие), склеенные отложенные атомарные записи (`data.json.tmp` → rename), автоматический откат на `data.json.bak` и сохранение повреждённых файлов (`data.json.corrupt-*`), а также пропуск пустых записей настроек.
 
 ### Заметки
 - **Блоки**: текст, чек-лист, картинка (галерея или камера), аудиозапись (перемотка, пауза при сворачивании), **вложенный файл любого типа** (PDF, документ, архив — сохраняется сразу в зашифрованном виде).
@@ -161,7 +174,7 @@ build.bat release   :: Windows: release APK в dist\
 | Compose BOM | 2024.09.03 (ui, foundation, animation, material3, material-icons-extended) |
 | Прочее | core-ktx 1.13.1, lifecycle 2.8.6, activity-compose 1.9.2, Coil 2.7.0, commons-net 3.11.1 (FTP/FTPS) |
 | `applicationId` / `namespace` | `com.glassnotes.app` |
-| `versionCode` / `versionName` | 4 / `5.2` |
+| `versionCode` / `versionName` | 5 / `6.0` |
 
 <div align="center">
   <img src="assets/divider.svg" width="100%" alt="">
@@ -190,7 +203,11 @@ GlassNotes/
 
 | Файл | Что внутри |
 |---|---|
-| `MainActivity.kt` | `MainActivity` (edge-to-edge, intent от уведомления) и корневой `App()`: тема, **самодельная навигация** на `AnimatedContent` |
+| `MainActivity.kt` | `MainActivity` (edge-to-edge, intent от уведомления) и корневой `App()`: тема, гейт знакомства, **самодельная навигация** на `AnimatedContent` |
+| `Design.kt` | Токены нового UI из GlassAlarm: `UiStyle` (Старый / Liquid / Frosted), `GlassPalette` (10 палитр), `GlassColors`, `buildGlassColors`, `glassThemeSpec` |
+| `Welcome.kt` | Стартовые экраны знакомства: вступление, живой выбор темы с превью, страница «как всё устроено» |
+| `NewUi.kt` | Компоненты нового UI: анимированный `StyleBackdrop`, `StylePreview`, `NewStyleTile`, кнопки, бейджи, пилюли палитр, карточка настроек `UiStyleSection` |
+| `CardsNew.kt` | `NewNoteCard` — стеклянная карточка заметки в стиле GlassAlarm для Frosted/Liquid |
 | `Model.kt` | Модель: `Note`, `Block` (`TextBlock`/`CheckBlock`/`ImageBlock`/`AudioBlock`/`FileBlock`), `Folder`, флаги стилей `St`; JSON; `Media` (починка путей); `normalizePositions`; `Note.payload()/withPayload()` для шифрования |
 | `Data.kt` | `Repo` (хранилище заметок/папок, запись `data.json`, `importFile`), `Settings` + JSON, `SettingsStore` (SharedPreferences), `filterNotes()`, **`MainVm`** (единственная ViewModel) |
 | `Crypto.kt` | `Crypto`: PBKDF2-HMAC-SHA256 → AES-256-GCM (шифрование заметок) |
@@ -303,7 +320,7 @@ MainVm ── save / delete / unlock / keys / drafts / togglePin ──▶ Repo.
 
 ## 🌑 Известные ограничения и риски
 
-- **Потеря данных при битом `data.json`**: `Repo.load` глотает любую ошибку и возвращает пустые списки, а первое изменение перезаписывает файл пустыми данными; ошибки записи (`Repo.write`) тоже проглатываются.
+- **Повреждённый `data.json`**: в 6.0 хранится `data.json.bak` с прошлым удачным снимком, битый файл сохраняется как `data.json.corrupt-<время>`, а при загрузке используется откат на `.bak` / `.tmp`; ошибки записи по-прежнему проглатываются после атомарной попытки tmp→rename.
 - **Картинки и аудио защищённых заметок не шифруются** — шифруется только JSON-описание; на диске и в копии они лежат как есть. (Вложенные **файлы** шифруются всегда.)
 - **Ключ вложения обычной (не защищённой) заметки** лежит рядом с файлом в `data.json` — защита от случайного просмотра, но не от того, кто читает `data.json`.
 - **Расшифрованная копия вложения** живёт в `cacheDir/open/`, пока открыт редактор/не перезапущено приложение; внешнее приложение может её сохранить.
@@ -311,7 +328,7 @@ MainVm ── save / delete / unlock / keys / drafts / togglePin ──▶ Repo.
 - **FTP**: удаления не синхронизируются («надгробий» нет) — удалённая на одном устройстве заметка при слиянии вернётся (UI предупреждает); закрепление и перестановка не меняют `updatedAt` и не синхронизируются; `pos` с разных устройств несопоставимы. Пароль FTP хранится в SharedPreferences открытым текстом; без FTPS всё передаётся открыто.
 - **Напоминания неточные** (`setAndAllowWhileIdle`, без `SCHEDULE_EXACT_ALARM`) — в Doze могут задержаться.
 - **Размытие работает только на Android 12+** (API 31); без картинки фон оживляют «капли».
-- **Версия продублирована** в трёх местах: `app/build.gradle.kts` (`versionCode/versionName`), заголовок `README.md` и текст «Glass Notes 5.2» в `Settings.kt` — при смене версии правьте все три.
+- **Версия продублирована** в трёх местах: `app/build.gradle.kts` (`versionCode/versionName`), заголовок `README.md` и текст «Glass Notes 6.0» в `Settings.kt` — при смене версии правьте все три.
 - **`manifest.format` при импорте не проверяется**; `PasswordDialog` и `sha256` — мёртвый код; размер APK великоват (`material-icons-extended` без R8); CI до этого не было; тестов нет.
 - **Другие особенности**: `GlassSurface` имитирует стекло (реального backdrop-blur нет), `Repo.load` может потерять данные при сбое чтения, `MainVm.keys` — обычный `HashMap` (теоретическая гонка), уведомление использует системную иконку `android.R.drawable.ic_popup_reminder`.
 
