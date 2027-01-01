@@ -115,6 +115,7 @@ jobs:
           Offline notes for Android with a new **GlassAlarm-inspired** interface: **Liquid Glass**, **Frosted Glass** and the classic **old UI** — all three selectable, plus onboarding theme picker.
 
           ### Highlights
+          - **Lighter APK**: R8 code shrinking and resource shrinking (about 12 MB → 2 MB).
           - Three interfaces: Old UI, Liquid Glass and Frosted Glass; 10 accent palettes for the new styles.
           - Welcome screens: what the app can do, theme picker (Old / Frosted / Liquid) and a quick how-to.
           - New home screen: glass cards, sliding bottom dock, speed-dial FAB, animated background with colour orbs.
