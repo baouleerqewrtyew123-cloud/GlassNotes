@@ -12,8 +12,8 @@ android {
         applicationId = "com.glassnotes.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "6.0"
+        versionCode = 6
+        versionName = "6.0.1"
     }
 
     buildTypes {
@@ -21,7 +21,12 @@ android {
             // Debug и release подписываются одним debug-ключом, чтобы любой APK сразу ставился на телефон.
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = signingConfigs.getByName("debug")
         }
     }
